@@ -32,7 +32,7 @@ export default function CollectionContentCmp(props: {
   const terminologyOptions: PortalOntologyOption[] = collection.terminologies.map((terminology) => ({
     ontologyId: terminology.label,
     providerId: terminology.source,
-    description: "",
+    description: terminology.description,
     uri: terminology.uri,
   }));
 
@@ -67,13 +67,13 @@ export default function CollectionContentCmp(props: {
         <p className="text-3xl font-bold inline-block">
           {props.collection.label}
         </p>
-        <span
+        {collection.isExternal ? <span className="badge collection-external-badge">{t.external}</span> : <span
           className="badge inline-block bg-black !text-white !font-bold px-1 py-1 dark:!bg-white dark:!text-black"
           title={t.visibility}
           aria-label={t.visibility}
         >
           {props.collection.isPublic ? t.publicLower : t.private}
-        </span>
+        </span>}
         <button
           aria-label={t.downloadCollectionJson}
           className="!bg-transparent p-0"
@@ -103,17 +103,22 @@ export default function CollectionContentCmp(props: {
               </div>
               <div
                 key={"label-and-copy"}
-                id="collection-id"
+                id="collection-local-id"
               >
-                <p className="font-bold">uuid:</p>
+                <p className="font-bold">{collection.isExternal ? "ID:" : "uuid:"}</p>
                 <p key={"collection-id"} className="inline-block  text-sm">
                   {props.collection.id}
                 </p>
-                <CopyToClipboard
+                {!collection.isExternal && <CopyToClipboard
                   textToCopy={props.collection.id!}
                   key={"copy"}
-                />
+                />}
               </div>
+              {collection.originalPageUrl && <div className="mb-4">
+                <p className="font-bold">{t.originalCollectionPage}:</p>
+                <a className="text-sm" href={collection.originalPageUrl} target="_blank" rel="noopener noreferrer">{collection.originalPageUrl}</a>
+              </div>}
+              {!collection.isExternal && <>
               <div key={"collection-creator"}>
                 <p className="font-bold">{t.createdBy}</p>
                 <p className="text-sm">
@@ -137,8 +142,9 @@ export default function CollectionContentCmp(props: {
                     : t.none}
                 </p>
               </div>
+              </>}
             </div>
-            <CollectionStatistics statistics={collection.statistics} />
+            <CollectionStatistics statistics={collection.statistics} isExternal={collection.isExternal} />
           </div>
           {props.collection.description && (
             <p

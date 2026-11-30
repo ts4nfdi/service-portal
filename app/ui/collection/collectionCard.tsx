@@ -57,7 +57,8 @@ export default function CollectionCard(props: CmpProps) {
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2" key={"collection-card-header"}>
                 <Link href={localizePath("/collection/" + props.collection.id, locale)} className="min-w-0">
                     <p className="header-4 inline-block" key={"collection-title"}>{props.collection.label}</p>
-                    {!props.collection.isPublic &&
+                    {props.collection.isExternal && <span className="badge collection-external-badge">{t.external}</span>}
+                    {!props.collection.isExternal && !props.collection.isPublic &&
                       <p
                         className="badge inline-block ml-2 bg-black !text-white !font-bold px-1 py-1 dark:!bg-white dark:!text-black">{t.private}</p>
                     }
@@ -107,15 +108,19 @@ export default function CollectionCard(props: CmpProps) {
                                          key={"copy"}/>
                     </div>
                     <div key={"label-and-copy"} className="!text-sm">
-                        <p className="font-bold inline mr-2">uuid:</p>
+                        <p className="font-bold inline mr-2">{props.collection.isExternal ? "ID:" : "uuid:"}</p>
                         <p key={"collection-id"} className="inline-block">{props.collection.id}</p>
-                        <CopyToClipboard textToCopy={props.collection.id!} key={"copy"}/>
+                        {!props.collection.isExternal && <CopyToClipboard textToCopy={props.collection.id!} key={"copy"}/>}
                     </div>
-                    <p key={"creator"} className="text-sm">
+                    {props.collection.originalPageUrl && <div className="mb-4 !text-sm">
+                        <p className="font-bold inline mr-2">{t.originalCollectionPage}:</p>
+                        <a href={props.collection.originalPageUrl} target="_blank" rel="noopener noreferrer">{props.collection.originalPageUrl}</a>
+                    </div>}
+                    {!props.collection.isExternal && <p key={"creator"} className="text-sm">
                         {t.createdBy}{creatorIdentity.url ? (
                             <a href={creatorIdentity.url} target="_blank" rel="noopener noreferrer">{creatorIdentity.id}</a>
                         ) : creatorIdentity.id}
-                    </p>
+                    </p>}
                     <p key={"collection-desc"}>{props.collection.description}</p>
                     <div className="flex flex-row flex-wrap gap-2" key={"collection-terminologies"}>
                         <b>{t.terminologies}</b>
@@ -130,7 +135,7 @@ export default function CollectionCard(props: CmpProps) {
                         }
                     </div>
                 </div>
-                <CollectionStatistics statistics={props.collection.statistics} variant="card"/>
+                <CollectionStatistics statistics={props.collection.statistics} isExternal={props.collection.isExternal} variant="card"/>
             </div>
         </div>
     );

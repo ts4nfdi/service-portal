@@ -18,16 +18,10 @@ import { localizePath } from "../libs/localePath";
 
 const getCollectionsData = cache(
   async (token: string | null): Promise<PortalCollectionJsonData[] | null> => {
-    let publicCollectionsListResp: ActionResponse =
-      await getPublicCollectionList();
-    let userCollectionsListResp: ActionResponse = {
-      status: false,
-      content: [],
-    };
-
-    if (token) {
-      userCollectionsListResp = await getUserCollectionList();
-    }
+    const [publicCollectionsListResp, userCollectionsListResp]: ActionResponse[] = await Promise.all([
+      getPublicCollectionList(),
+      token ? getUserCollectionList() : Promise.resolve({status: false, content: []}),
+    ]);
 
     const collections: PortalCollectionJsonData[] = [
       ...(publicCollectionsListResp.status
@@ -37,7 +31,8 @@ const getCollectionsData = cache(
         ? userCollectionsListResp.content
         : []),
     ];
-    return [...new Map(collections.map((collection) => [collection.id, collection])).values()];
+    return [...new Map(collections.map((collection) => [collection.id, collection])).values()]
+      .sort((a, b) => Number(!!a.isExternal) - Number(!!b.isExternal));
   },
 );
 

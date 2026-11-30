@@ -38,6 +38,27 @@ export type Terminology = {
   source?: string,
   type?: string,
   uri?: string,
+  description?: string | string[] | null,
+}
+
+export type ExternalCollection = {
+  id: string,
+  name: string,
+  text: string,
+}
+
+export type ExternalCollectionOntology = {
+  ontologyId: string,
+  iri: string,
+  definition?: string | string[] | null,
+  description?: string | string[] | null,
+}
+
+export type ExternalCollectionStatistics = {
+  lastModified: string,
+  numberOfClasses: number,
+  numberOfProperties: number,
+  numberOfIndividuals: number,
 }
 
 export type Source = {

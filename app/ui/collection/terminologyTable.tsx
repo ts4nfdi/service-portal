@@ -1,6 +1,6 @@
 'use client'
 
-import { PortalOntologyOption } from "@/app/concepts";
+import { PortalOntologyOption, toDescriptionParagraphs } from "@/app/concepts";
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { getTerminologyOptionKey } from "@/app/ui/collection/terminologyOptions";
 
@@ -210,7 +210,9 @@ export default function TerminologyTable({
             </tr>
           </thead>
           <tbody>
-            {visibleOptions.map((option) =>
+            {visibleOptions.map((option) => {
+              const description = toDescriptionParagraphs(option.description);
+              return (
               <tr key={getTerminologyOptionKey(option)} className="border-t border-gray-200 bg-white dark:border-gray-600 dark:bg-gray-800">
                 {selectable &&
                   <td className="p-3">
@@ -227,9 +229,14 @@ export default function TerminologyTable({
                   {renderTerminology?.(option) ?? option.ontologyId}
                 </th>
                 <td className="p-3">{option.providerId}</td>
-                <td className="p-3">{option.description || "—"}</td>
+                <td className="p-3">
+                  {description.length
+                    ? description.map((paragraph, index) => <p key={index}>{paragraph}</p>)
+                    : "N/A"}
+                </td>
               </tr>
-            )}
+              );
+            })}
             {filteredOptions.length === 0 &&
               <tr className="bg-white dark:bg-gray-800">
                 <td colSpan={selectable ? 4 : 3} className="p-4 text-center">{noResults}</td>

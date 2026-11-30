@@ -2,7 +2,7 @@
 
 import CollectionCard from "@/app/ui/collection/collectionCard";
 import {TextInput} from "@/app/ui/commons/snippets";
-import {useEffect, useState} from "react";
+import {useState} from "react";
 import {PortalCollection, PortalCollectionJsonData} from "@/app/concepts";
 import {Pagination} from "@/app/clientExports";
 import {DownloadIcon} from "@/app/ui/commons/icons";
@@ -22,9 +22,12 @@ export default function CollectionListCmp(props: {
     const t = collectionUiMessages[useLocale()];
     const collections = props.collections.map((data: PortalCollectionJsonData) => PortalCollection.toObject(data));
 
-    const [collectionsList, setCollectionsList] = useState<PortalCollection[]>([]);
+    const [query, setQuery] = useState("");
+    const collectionsList = collections.filter(collection =>
+        [collection.label, collection.id, collection.description].some(value => value.toLowerCase().includes(query))
+    );
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(COLLECTION_LIST_PAGE_SIZE);
+    const pageSize = COLLECTION_LIST_PAGE_SIZE;
 
   function downloadCollectionsJsonData() {
     const publicCollections = props.collections.filter((collection) => collection.isPublic);
@@ -41,30 +44,6 @@ export default function CollectionListCmp(props: {
         URL.revokeObjectURL(url);
     }
 
-    function filterList(query: string) {
-        let filteredCollections: PortalCollection[] = [];
-        if (query) {
-            query = query.toLowerCase();
-            filteredCollections = collections.filter((collection: PortalCollection) => {
-                if (collection.label.toLowerCase().includes(query)) {
-                    return true;
-                }
-                if (collection.id && collection.id.includes(query)) {
-                    return true;
-                }
-                if (collection.description.toLowerCase().includes(query)) {
-                    return true;
-                }
-                return false;
-            });
-            setCollectionsList(filteredCollections);
-            setCurrentPage(1);
-        } else {
-            setCollectionsList(collections);
-            setCurrentPage(1);
-        }
-    }
-
     function handleNextPageClick(): undefined {
         let maxPage = Math.ceil(collectionsList.length / pageSize);
         if (currentPage < maxPage) {
@@ -77,12 +56,6 @@ export default function CollectionListCmp(props: {
             setCurrentPage(currentPage - 1);
         }
     }
-
-    useEffect(() => {
-        setCollectionsList(collections);
-        setPageSize(collections.length < pageSize ? collections.length : COLLECTION_LIST_PAGE_SIZE);
-    }, []);
-
 
     return (
         <>
@@ -97,7 +70,8 @@ export default function CollectionListCmp(props: {
                         key={"collection-filter"}
                         required={false}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                            filterList(e.target.value)
+                            setQuery(e.target.value.toLowerCase());
+                            setCurrentPage(1);
                         }}
                     />
                 </div>
@@ -136,11 +110,9 @@ export default function CollectionListCmp(props: {
             }
             {collectionsList.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((col: PortalCollection) => {
                 return (
-                    <>
-                        <div className="pt-5" key={"collections-list-container"}>
+                        <div className="pt-5" key={col.id}>
                             <CollectionCard collection={col}/>
                         </div>
-                    </>
                 )
             })}
             <Pagination

@@ -1,5 +1,5 @@
-import {Collection} from "../api/actions/types";
-import {PortalTerminology, PortalTerminologyJsonData} from "./terminology";
+import {Collection, ExternalCollection, ExternalCollectionOntology, ExternalCollectionStatistics} from "../api/actions/types";
+import {PortalTerminology, PortalTerminologyJsonData, toDescriptionParagraphs} from "./terminology";
 import { isOrcidId, normalizeOrcidId, toLinkedOrcids } from "./orcid";
 import { normalizeRorId, toLinkedRors } from "./ror";
 
@@ -27,11 +27,13 @@ export type PortalCollectionStatistics = {
 export type PortalCollectionJsonData = {
     id: string,
     collectionID?: string,
+    originalPageUrl?: string,
     creator: string,
     manageable?: boolean,
     description: string,
     label: string,
     isPublic: boolean,
+    isExternal?: boolean,
     collaborators: { username: string, orcid?: string | null, role: string }[],
     terminologies: PortalTerminologyJsonData[],
     statistics?: PortalCollectionStatistics,
@@ -39,6 +41,7 @@ export type PortalCollectionJsonData = {
 
 
 export class PortalCollection {
+    isExternal = false;
     private _id: string;
     private _creator: string = "";
     private _manageable: boolean;
@@ -80,7 +83,12 @@ export class PortalCollection {
     }
 
     get collectionID() {
-        return `https://w3id.org/ts4nfdi/collection/${this._id}`;
+        return `https://w3id.org/ts4nfdi/collection/${encodeURIComponent(this._id)}`;
+    }
+
+    get originalPageUrl() {
+        if (!this.isExternal) return undefined;
+        return `https://terminology.tib.eu/ts/collections/${encodeURIComponent(this.id.replace(/^TIB_TS:/, "").toLowerCase().replace(/\s/g, "_"))}`;
     }
 
     get creator() {
@@ -123,6 +131,7 @@ export class PortalCollection {
     }
 
     canManage(username?: string, orcid?: string) {
+        if (this.isExternal) return false;
         orcid = normalizeOrcidId(orcid ?? "") ?? orcid;
         return this.manageable || (!!(username || orcid) && ([username, orcid].includes(this.creator) || this.collaborators.some((user) => [username, orcid].includes(user.username) || (!!orcid && user.orcid === orcid))));
     }
@@ -171,11 +180,13 @@ export class PortalCollection {
         return {
             id: this.id,
             collectionID: this.collectionID,
+            originalPageUrl: this.originalPageUrl,
             creator: this.creator,
             manageable: this.manageable,
             description: this.description,
             label: this.label,
             isPublic: this.isPublic,
+            isExternal: this.isExternal,
             collaborators: this.collaborators,
             terminologies: jsonTerminologies,
             statistics: this.statistics,
@@ -192,12 +203,42 @@ export class PortalCollection {
         pcol.label = data.label;
         pcol._statistics = data.statistics;
         pcol.isPublic = data.isPublic;
+        pcol.isExternal = data.isExternal ?? false;
         pcol.collaborators = data.collaborators;
         pcol.terminologies = [];
         for (let t of (data.terminologies ?? [])) {
             pcol.terminologies.push(PortalTerminology.toObject(t));
         }
         return pcol;
+    }
+
+    static fromExternal(data: ExternalCollection, ontologies: ExternalCollectionOntology[], statistics?: ExternalCollectionStatistics): PortalCollection {
+        const collection = new PortalCollection({
+            id: `TIB_TS:${data.id}`,
+            label: data.name,
+            description: data.text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+            isPublic: true,
+            terminologies: ontologies.map(ontology => {
+                const definition = toDescriptionParagraphs(ontology.definition);
+                return {
+                    label: ontology.ontologyId,
+                    source: "tib",
+                    uri: ontology.iri,
+                    type: "DATABASE",
+                    description: definition.length ? definition : ontology.description,
+                };
+            }),
+        });
+        collection.isExternal = true;
+        if (statistics) {
+            collection._statistics = {
+                created: statistics.lastModified.split("T")[0],
+                classes: statistics.numberOfClasses,
+                properties: statistics.numberOfProperties,
+                namedIndividuals: statistics.numberOfIndividuals,
+            };
+        }
+        return collection;
     }
 
 

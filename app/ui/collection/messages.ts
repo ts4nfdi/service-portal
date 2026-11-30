@@ -1,5 +1,7 @@
 export const collectionUiMessages = {
   en: {
+    external: "External (TIB)",
+    originalCollectionPage: "Original collection page",
     statistics: "Statistics",
     statisticsCreated: "Calculated on",
     statisticsUnavailable: "Statistics are not available yet.",
@@ -128,6 +130,8 @@ export const collectionUiMessages = {
     deletedError: "Something went wrong with your collection deletion. Please try later.",
   },
   de: {
+    external: "Extern (TIB)",
+    originalCollectionPage: "Ursprüngliche Sammlungsseite",
     statistics: "Statistik",
     statisticsCreated: "Berechnet am",
     statisticsUnavailable: "Statistiken sind noch nicht verfügbar.",
