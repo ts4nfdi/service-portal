@@ -3,7 +3,7 @@
     "title": "AgroPortal",
     "description": "Verwenden Sie AgroPortal, um auf Ontologien zuzugreifen und diese zu teilen. Sie können ontologiebasierte Anmerkungen für Ihren eigenen Text erstellen, Ihr eigenes Projekt, das Ontologien verwendet, mit der Beschreibung dieser Ontologien verknüpfen, Beziehungen zwischen Begriffen in verschiedenen Ontologien suchen und erstellen sowie Ontologien und ihre Komponenten beim Durchsuchen überprüfen und kommentieren. Melden Sie sich bei AgroPortal an, um eine neue Ontologie oder ein ontologiebasiertes Projekt einzureichen, Kommentare zu Ontologien abzugeben oder Ontologiezuordnungen hinzuzufügen.",
     "contactUrl": "https://agroportal.lirmm.fr/feedback",
-    "homepage": "https://agroportal.lirmm.fr/",
+    "homepage": "https://agroportal.eu/",
     "api": "https://data.agroportal.lirmm.fr",
     "type": "ontoportal",
     "logo": "https://agroportal.eu/assets/logo-white-d9b8799b92fd0419f657fa6eea2114bde3f56205d75bfb4dbf5415563f05e263.svg",

@@ -18,6 +18,8 @@ const providerMessages = {
     available: "available",
     total: "total",
     allTypes: "All types",
+    logoLoading: "Loading logo…",
+    logoUnavailable: "Logo unavailable",
   },
   de: {
     homePage: "Homepage:",
@@ -27,6 +29,8 @@ const providerMessages = {
     available: "verfuegbar",
     total: "gesamt",
     allTypes: "Alle Typen",
+    logoLoading: "Logo wird geladen…",
+    logoUnavailable: "Logo nicht verfügbar",
   },
 } as const;
 
@@ -36,32 +40,35 @@ export function ProviderCard({
   provider: PortalSourcesJsonData;
 }) {
   const t = providerMessages[useLocale()];
-  const [isLogoLoaded, setIsLogoLoaded] = useState(false);
+  const [logoStatus, setLogoStatus] = useState<"loading" | "loaded" | "error">("loading");
   const providerTitle = provider.title ? provider.title : provider.name;
 
   return (
-    <div
-      className={
-        "card provider-card flex flex-col !p-8 " +
-        (isLogoLoaded ? "provider-card-loaded" : "")
-      }
-    >
+    <div className="card provider-card flex flex-col !p-8">
       <div className="flex flex-row gap-2 mb-2" key="db-name">
         <p className="header-4 inline-block">{providerTitle}</p>
       </div>
       <div
-        className="provider-card-logo-wrap w-full p-4 m-2"
+        className="provider-card-logo-wrap relative w-full p-4 m-2"
         key={"image"}
         style={{ backgroundColor: provider.logo_background_color }}
       >
+        {logoStatus !== "loaded" && (
+          <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gray-100 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+            {logoStatus === "loading" && (
+              <span aria-hidden="true" className="h-6 w-6 motion-safe:animate-spin rounded-full border-2 border-gray-300 border-t-gray-700 dark:border-gray-600 dark:border-t-gray-200" />
+            )}
+            {logoStatus === "loading" ? t.logoLoading : t.logoUnavailable}
+          </div>
+        )}
         <Image
           src={provider.logo}
           width={provider.logoW}
           height={provider.logoH}
           alt={providerTitle}
-          className="provider-card-logo mx-auto"
-          onLoad={() => setIsLogoLoaded(true)}
-          onError={() => setIsLogoLoaded(true)}
+          className={`provider-card-logo mx-auto ${logoStatus === "loaded" ? "visible" : "invisible"}`}
+          onLoad={() => setLogoStatus("loaded")}
+          onError={() => setLogoStatus("error")}
         />
       </div>
       <div className="flex items-center mt-2 mb-3" key="homepage-url">
