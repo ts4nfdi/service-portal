@@ -5,11 +5,22 @@ import { acceptTrackingConsent } from "@/tests/libs";
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 const PROVIDERS = Object.values(ProvidersJson);
 const FILTER_TYPE = "ontoportal";
+const LOGO_RESPONSE = {
+  contentType: "image/svg+xml",
+  body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="110"><rect width="180" height="110" fill="gray"/></svg>',
+};
+
+test.beforeEach(async ({ page }) => {
+  await acceptTrackingConsent(page);
+  await page.route(
+    (url) => PROVIDERS.some((provider) => provider.logo === url.href),
+    (route) => route.fulfill(LOGO_RESPONSE),
+  );
+});
 
 test("terminology providers page lists providers with links, logos and copy buttons", async ({
   page,
 }) => {
-  await acceptTrackingConsent(page);
   await page.goto(`${BASE_URL}/provider`);
 
   await expect(
@@ -77,12 +88,52 @@ test("terminology providers page lists providers with links, logos and copy butt
     );
     await expect(card).toContainText(provider.description);
     await expect(card.locator("button")).toHaveCount(3);
-    //   await expect
-    //     .poll(async () => {
-    //       return await logo.evaluate(
-    //         (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
-    //       );
-    //     })
-    //     .toBe(true);
   }
+});
+
+test("terminology provider cards remain usable while logos load", async ({ page }) => {
+  const provider = PROVIDERS[0];
+  let releaseLogo!: () => void;
+  const logoReady = new Promise<void>((resolve) => { releaseLogo = resolve; });
+  await page.route(provider.logo, async (route) => {
+    await logoReady;
+    await route.fulfill(LOGO_RESPONSE);
+  });
+
+  try {
+    await page.goto(`${BASE_URL}/provider`, { waitUntil: "domcontentloaded" });
+    const card = page.locator(".provider-card").filter({
+      has: page.getByText(provider.title, { exact: true }),
+    });
+
+    await expect(card).toBeVisible();
+    await expect(card).toHaveCSS("opacity", "1");
+    await expect(card.getByRole("status")).toHaveText("Loading logo…");
+    await expect(card.getByRole("status")).toBeVisible();
+    await expect(card.getByRole("link", { name: provider.homepage, exact: true })).toBeVisible();
+    await expect(card).toContainText(provider.description);
+
+    releaseLogo();
+    await expect(card.getByRole("img", { name: provider.title })).toBeVisible();
+    await expect(card.getByRole("status")).toHaveCount(0);
+  } finally {
+    releaseLogo();
+  }
+});
+
+test("terminology provider cards remain usable when logos fail", async ({ page }) => {
+  const provider = PROVIDERS[0];
+  await page.route(provider.logo, (route) => route.abort());
+  await page.goto(`${BASE_URL}/provider`);
+
+  const card = page.locator(".provider-card").filter({
+    has: page.getByText(provider.title, { exact: true }),
+  });
+
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("status")).toHaveText("Logo unavailable");
+  await expect(card.getByRole("status")).toBeVisible();
+  await expect(card.getByRole("link", { name: provider.homepage, exact: true })).toBeVisible();
+  await expect(card).toContainText(provider.description);
+  await expect(card.getByRole("img", { name: provider.title })).toBeHidden();
 });
