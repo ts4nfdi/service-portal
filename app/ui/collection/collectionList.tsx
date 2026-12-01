@@ -2,7 +2,7 @@
 
 import CollectionCard from "@/app/ui/collection/collectionCard";
 import {SelectionInput, TextInput} from "@/app/ui/commons/snippets";
-import {useState} from "react";
+import {useSearchParams} from "next/navigation";
 import {PortalCollection, PortalCollectionJsonData} from "@/app/concepts";
 import {Pagination} from "@/app/clientExports";
 import {DownloadIcon} from "@/app/ui/commons/icons";
@@ -19,17 +19,47 @@ export default function CollectionListCmp(props: {
     createCollectionHref?: string,
     createCollectionLabel?: string
 }) {
-    const t = collectionUiMessages[useLocale()];
+    const locale = useLocale();
+    const t = collectionUiMessages[locale];
     const collections = props.collections.map((data: PortalCollectionJsonData) => PortalCollection.toObject(data));
 
-    const [query, setQuery] = useState("");
-    const [origin, setOrigin] = useState("all");
+    const searchParams = useSearchParams();
+    const query = searchParams.get("q") ?? "";
+    const requestedSort = searchParams.get("sort") ?? "internal-first";
+    const sort = ["internal-first", "external-first", "alphabetical", "terminology-count", "classes", "properties", "namedIndividuals", "concepts"].includes(requestedSort)
+        ? requestedSort : "internal-first";
     const collectionsList = collections.filter(collection =>
-        (origin === "all" || collection.isExternal === (origin === "external")) &&
-        [collection.label, collection.id, collection.description].some(value => value.toLowerCase().includes(query))
-    );
-    const [currentPage, setCurrentPage] = useState(1);
+        [collection.label, collection.id, collection.description].some(value => value.toLowerCase().includes(query.toLowerCase()))
+    ).sort((a, b) => {
+        switch (sort) {
+            case "external-first":
+                return Number(b.isExternal) - Number(a.isExternal);
+            case "alphabetical":
+                return a.label.localeCompare(b.label, locale);
+            case "terminology-count":
+                return b.terminologies.length - a.terminologies.length;
+            case "classes":
+            case "properties":
+            case "namedIndividuals":
+            case "concepts":
+                return (b.statistics?.[sort] ?? -1) - (a.statistics?.[sort] ?? -1);
+            default:
+                return Number(a.isExternal) - Number(b.isExternal);
+        }
+    });
     const pageSize = COLLECTION_LIST_PAGE_SIZE;
+    const requestedPage = Number(searchParams.get("page") ?? 1);
+    const currentPage = Number.isSafeInteger(requestedPage)
+        ? Math.max(1, Math.min(requestedPage, Math.ceil(collectionsList.length / pageSize))) : 1;
+
+    function updateListUrl(params: Record<string, string>) {
+        const url = new URL(window.location.href);
+        for (const [key, value] of Object.entries(params)) {
+            if (value) url.searchParams.set(key, value);
+            else url.searchParams.delete(key);
+        }
+        window.history.replaceState(null, "", url);
+    }
 
   function downloadCollectionsJsonData() {
     const publicCollections = props.collections.filter((collection) => collection.isPublic);
@@ -49,20 +79,20 @@ export default function CollectionListCmp(props: {
     function handleNextPageClick(): undefined {
         let maxPage = Math.ceil(collectionsList.length / pageSize);
         if (currentPage < maxPage) {
-            setCurrentPage(currentPage + 1);
+            updateListUrl({page: String(currentPage + 1)});
         }
     }
 
     function handlePrevPageClick(): undefined {
         if (currentPage > 1) {
-            setCurrentPage(currentPage - 1);
+            updateListUrl({page: currentPage === 2 ? "" : String(currentPage - 1)});
         }
     }
 
     return (
         <>
-            <div className="flex flex-col gap-4 my-5 md:flex-row">
-                <div className="min-w-0 flex-1 [&_label]:mb-2 [&_label]:text-sm [&_label]:font-medium [&_label]:text-gray-900 dark:[&_label]:text-white [&_input]:!py-2.5">
+            <div className="flex flex-col gap-4 my-5 md:flex-row md:items-end">
+                <div className="min-w-0 md:w-2/5 md:shrink-0 [&_label]:mb-2 [&_label]:text-sm [&_label]:font-medium [&_label]:text-gray-900 dark:[&_label]:text-white [&_input]:!py-2.5">
                     <TextInput
                         id="filter"
                         name="collection-filter"
@@ -71,31 +101,36 @@ export default function CollectionListCmp(props: {
                         placeHolder={t.searchPlaceholder}
                         key={"collection-filter"}
                         required={false}
+                        value={query}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                            setQuery(e.target.value.toLowerCase());
-                            setCurrentPage(1);
+                            updateListUrl({q: e.target.value, page: ""});
                         }}
                     />
                 </div>
-                <div className="md:w-48">
+                <div className="min-w-0 md:flex-1">
                     <SelectionInput
-                        id="collection-origin"
-                        label={t.origin}
-                        value={origin}
-                        defaultValue="all"
-                        defaultOptionLabel={t.allOrigins}
+                        id="collection-sort"
+                        label={t.sort}
+                        value={sort}
+                        defaultValue="internal-first"
+                        defaultOptionLabel={t.sortInternalFirst}
                         options={[
-                            {value: "internal", label: t.internalOrigin},
-                            {value: "external", label: t.externalOrigin},
+                            {value: "external-first", label: t.sortExternalFirst},
+                            {value: "alphabetical", label: t.sortAlphabetical},
+                            {value: "terminology-count", label: t.sortTerminologyCount},
+                            {value: "classes", label: t.sortClasses},
+                            {value: "properties", label: t.sortProperties},
+                            {value: "namedIndividuals", label: t.sortNamedIndividuals},
+                            {value: "concepts", label: t.sortConcepts},
                         ]}
                         onSelection={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                            setOrigin(e.target.value);
-                            setCurrentPage(1);
+                            updateListUrl({sort: e.target.value === "internal-first" ? "" : e.target.value, page: ""});
                         }}
                     />
                 </div>
-                <div className="md:w-1/4">
+                <div className="min-w-0 md:flex-1">
                     <Pagination
+                        className="!mt-0"
                         size={pageSize}
                         page={currentPage}
                         objectName={t.collections}
@@ -104,7 +139,6 @@ export default function CollectionListCmp(props: {
                         handlePrevPageClick={handlePrevPageClick}
                     />
                 </div>
-
             </div>
             {(props.showDownloadButton || props.createCollectionHref) &&
               <div className="mb-2 flex items-center justify-start gap-2">
