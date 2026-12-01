@@ -12,6 +12,7 @@ import {
 } from "@/app/libs/responseStrings";
 import {CollectionCreatorIdentity, PortalCollection, PortalCollectionJsonData, toCollectionCreatorIdentities} from "@/app/concepts";
 import { normalizeOrcidId } from "@/app/concepts/orcid";
+import {getExternalCollectionList} from "./externalCollections";
 
 export async function getCollectionCreatorIdentities(): Promise<CollectionCreatorIdentity[] | null> {
     const token = await getUserToken();
@@ -62,20 +63,20 @@ export async function getUserCollectionList(): Promise<ActionResponse> {
 export async function getPublicCollectionList(): Promise<ActionResponse> {
     try {
 
-        let resp = await fetch((process.env.GATEWAY_BASE_URL! as string) + "/collections/", {
+        const [resp, externalCollections] = await Promise.all([fetch((process.env.GATEWAY_BASE_URL! as string) + "/collections/", {
             headers: await getHttpHeaderForGateway(undefined, "application/ld+json, application/json"),
             cache: "no-store",
-        });
-        if (!resp.ok) {
+        }).catch(() => null), getExternalCollectionList()]);
+        if (!resp?.ok && !externalCollections.length) {
             return {status: false, content: REQUEST_FAILED_MESSAGE}
         }
-        let res: Collection[] = await resp.json();
+        let res: Collection[] = resp?.ok ? await resp.json() : [];
         let portalCols: PortalCollectionJsonData[] = [];
         for (let col of res) {
             let pCollection = new PortalCollection(col);
             portalCols.push(pCollection.toJson());
         }
-        return {status: true, content: portalCols}
+        return {status: true, content: [...portalCols, ...externalCollections]}
 
     } catch {
         return {status: false, content: SERVER_ERROR_MESSAGE}

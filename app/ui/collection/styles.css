@@ -21,3 +21,7 @@
 .ontology-info-widget .euiCard {
     @apply shadow-none;
 }
+
+.collection-external-badge {
+    @apply ml-2 inline-block bg-black !text-white !font-bold px-1 py-1 dark:!bg-white dark:!text-black;
+}

@@ -26,9 +26,12 @@ export default async function CollectionPage({ params }: { params: Promise<{ col
   if (!publicCollectionsListResp.status && !userCollectionsListResp.status) {
     return renderNotFoundPage();
   }
-  let collectionList = [...userCollectionsListResp.content, ...publicCollectionsListResp.content];
+  let collectionList = [
+    ...(userCollectionsListResp.status ? userCollectionsListResp.content : []),
+    ...(publicCollectionsListResp.status ? publicCollectionsListResp.content : []),
+  ];
 
-  const collection = collectionList.find((data: PortalCollectionJsonData) => data.id === collectionId);
+  const collection = collectionList.find((data: PortalCollectionJsonData) => data.id === decodeURIComponent(collectionId));
 
   if (!collection) {
     return renderNotFoundPage();

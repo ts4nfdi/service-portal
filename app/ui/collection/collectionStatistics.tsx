@@ -4,8 +4,9 @@ import {PortalCollectionStatistics} from "@/app/concepts";
 import {useLocale} from "@/app/i18n";
 import {collectionUiMessages} from "./messages";
 
-export default function CollectionStatistics({statistics, variant = "panel"}: {
+export default function CollectionStatistics({statistics, isExternal = false, variant = "panel"}: {
     statistics?: PortalCollectionStatistics;
+    isExternal?: boolean;
     variant?: "card" | "panel";
 }) {
     const locale = useLocale();
@@ -17,7 +18,7 @@ export default function CollectionStatistics({statistics, variant = "panel"}: {
             {statistics ? (
                 <>
                     <dl className="space-y-2 text-sm">
-                        {(["properties", "classes", "namedIndividuals", "concepts"] as const).map((key) => (
+                        {(["properties", "classes", "namedIndividuals", "concepts"] as const).filter(key => !isExternal || key !== "concepts").map((key) => (
                             <div key={key} className="flex justify-between gap-4">
                                 <dt>{t[key]}</dt>
                                 <dd className="font-semibold tabular-nums">{statistics[key]?.toLocaleString(locale) ?? "—"}</dd>

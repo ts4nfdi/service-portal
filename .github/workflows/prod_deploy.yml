@@ -198,6 +198,7 @@ jobs:
 
       - name: Deploy to Kubernetes
         env:
+          TIB_TS_URL: ${{ vars.TIB_TS_URL }}
           STATISTICS_SERVICE_BASE_URL: ${{ vars.STATISTICS_SERVICE_BASE_URL || 'http://ts4nfdi-api-gateway-collection-statistics:8000' }}
         uses: stefanprodan/kube-tools@v1
         with:
@@ -221,5 +222,6 @@ jobs:
             kubectl set env deployment/ts4nfdi-service-portal-ui --containers=ts4nfdi-service-portal-ui --namespace=ts4nfdi --from=secret/ts4nfdi-service-portal-iam-redirect-url
             kubectl set env deployment/ts4nfdi-service-portal-ui --containers=ts4nfdi-service-portal-ui --namespace=ts4nfdi --from=secret/ts4nfdi-service-portal-matomo-tracker-id
             kubectl set env deployment/ts4nfdi-service-portal-ui --containers=ts4nfdi-service-portal-ui --namespace=ts4nfdi STATISTICS_SERVICE_BASE_URL="$STATISTICS_SERVICE_BASE_URL"
+            kubectl set env deployment/ts4nfdi-service-portal-ui --containers=ts4nfdi-service-portal-ui --namespace=ts4nfdi TIB_TS_URL="$TIB_TS_URL"
             kubectl rollout restart deployment/ts4nfdi-service-portal-ui --namespace='ts4nfdi'
             kubectl rollout status deployment/ts4nfdi-service-portal-ui --namespace='ts4nfdi' --timeout=180s
