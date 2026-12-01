@@ -1,7 +1,7 @@
 'use client'
 
 import CollectionCard from "@/app/ui/collection/collectionCard";
-import {TextInput} from "@/app/ui/commons/snippets";
+import {SelectionInput, TextInput} from "@/app/ui/commons/snippets";
 import {useState} from "react";
 import {PortalCollection, PortalCollectionJsonData} from "@/app/concepts";
 import {Pagination} from "@/app/clientExports";
@@ -23,7 +23,9 @@ export default function CollectionListCmp(props: {
     const collections = props.collections.map((data: PortalCollectionJsonData) => PortalCollection.toObject(data));
 
     const [query, setQuery] = useState("");
+    const [origin, setOrigin] = useState("all");
     const collectionsList = collections.filter(collection =>
+        (origin === "all" || collection.isExternal === (origin === "external")) &&
         [collection.label, collection.id, collection.description].some(value => value.toLowerCase().includes(query))
     );
     const [currentPage, setCurrentPage] = useState(1);
@@ -59,8 +61,8 @@ export default function CollectionListCmp(props: {
 
     return (
         <>
-            <div className="flex flex-row my-5">
-                <div className="w-3/4">
+            <div className="flex flex-col gap-4 my-5 md:flex-row">
+                <div className="min-w-0 flex-1 [&_label]:mb-2 [&_label]:text-sm [&_label]:font-medium [&_label]:text-gray-900 dark:[&_label]:text-white [&_input]:!py-2.5">
                     <TextInput
                         id="filter"
                         name="collection-filter"
@@ -75,7 +77,24 @@ export default function CollectionListCmp(props: {
                         }}
                     />
                 </div>
-                <div className="w-1/4">
+                <div className="md:w-48">
+                    <SelectionInput
+                        id="collection-origin"
+                        label={t.origin}
+                        value={origin}
+                        defaultValue="all"
+                        defaultOptionLabel={t.allOrigins}
+                        options={[
+                            {value: "internal", label: t.internalOrigin},
+                            {value: "external", label: t.externalOrigin},
+                        ]}
+                        onSelection={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                            setOrigin(e.target.value);
+                            setCurrentPage(1);
+                        }}
+                    />
+                </div>
+                <div className="md:w-1/4">
                     <Pagination
                         size={pageSize}
                         page={currentPage}

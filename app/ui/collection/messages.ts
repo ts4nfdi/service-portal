@@ -1,7 +1,11 @@
 export const collectionUiMessages = {
   en: {
+    origin: "Origin",
+    allOrigins: "All",
+    internalOrigin: "Internal",
+    externalOrigin: "External",
     external: "External (TIB)",
-    originalCollectionPage: "Original collection page",
+    originalCollectionPage: "Original collection homepage",
     statistics: "Statistics",
     statisticsCreated: "Calculated on",
     statisticsUnavailable: "Statistics are not available yet.",
@@ -130,6 +134,10 @@ export const collectionUiMessages = {
     deletedError: "Something went wrong with your collection deletion. Please try later.",
   },
   de: {
+    origin: "Herkunft",
+    allOrigins: "Alle",
+    internalOrigin: "Intern",
+    externalOrigin: "Extern",
     external: "Extern (TIB)",
     originalCollectionPage: "Ursprüngliche Sammlungsseite",
     statistics: "Statistik",
