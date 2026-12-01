@@ -270,11 +270,6 @@ li {
   }
 }
 
-.provider-card {
-  opacity: 0;
-  transform: translateY(16px);
-}
-
 .provider-card-logo-wrap {
   min-height: 150px;
   display: flex;
@@ -286,33 +281,6 @@ li {
   width: 180px;
   height: 110px;
   object-fit: contain;
-}
-
-.provider-card-loaded {
-  animation: provider-card-enter 600ms ease-out both;
-}
-
-@keyframes provider-card-enter {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .provider-card {
-    opacity: 1;
-    transform: none;
-  }
-
-  .provider-card-loaded {
-    animation: none;
-  }
 }
 
 .h1-service-portal img {
