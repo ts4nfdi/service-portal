@@ -1,0 +1,16 @@
+node_modules/
+public/
+dist/
+build/
+.next/
+out/
+playwright-report/
+test-results/
+blob-report/
+coverage/
+.codex/
+.agents/
+.aws/
+.idea/
+package-lock.json
+next-env.d.ts

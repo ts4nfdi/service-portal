@@ -7,8 +7,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "test": "playwright test --project=chromium"
+    "lint": "eslint app tests *.ts *.mjs --ignore-pattern next-env.d.ts --no-warn-ignored",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "playwright test --project=chromium",
+    "prepare": "node -e \"if (!process.env.CI) { try { require('node:child_process').execFileSync('git', ['config', '--local', 'core.hooksPath', '.githooks'], { stdio: 'ignore' }); } catch {} }\""
   },
   "dependencies": {
     "@elastic/eui": "^97.3.1",
@@ -48,6 +51,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.1.6",
     "postcss": "^8",
+    "prettier": "^3.10.2",
     "tailwindcss": "^3.4.1",
     "typescript": "^5"
   }
