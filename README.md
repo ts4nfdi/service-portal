@@ -1,6 +1,6 @@
 # TS4NFDI Service Portal
 
-[![CI](https://github.com/ts4nfdi/service-portal/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/ts4nfdi/service-portal/actions/workflows/ci.yml)
+[![CI](https://github.com/ts4nfdi/service-portal/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/ts4nfdi/service-portal/actions/workflows/ci.yml)
 [![CD](https://github.com/ts4nfdi/service-portal/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/ts4nfdi/service-portal/actions/workflows/cd.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
 
