@@ -1,5 +1,9 @@
 # TS4NFDI Service Portal
 
+[![CI](https://github.com/ts4nfdi/service-portal/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/ts4nfdi/service-portal/actions/workflows/ci.yml)
+[![CD](https://github.com/ts4nfdi/service-portal/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/ts4nfdi/service-portal/actions/workflows/cd.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
+
 The TS4NFDI Service Portal is available via https://terminology.services.base4nfdi.de.
 
 Terminology Services 4 NFDI (TS4NFDI) is a cross-domain initiative
@@ -53,10 +57,9 @@ Playwright have been used for testing this application. To run test for Firefox:
 ```
 npx playwright test --project=firefox
 
-or 
+or
 
 npm test
 ```
 
-you can also use **chromium** and **webkit** for Chrome and Safari. 
-
+you can also use **chromium** and **webkit** for Chrome and Safari.
