@@ -27,7 +27,13 @@ export default defineConfig({
 
   projects: [
     {
+      name: "ontology-cache",
+      testMatch: "**/ontology_cache.spec.ts",
+    },
+    {
       name: "chromium",
+      testIgnore: "**/ontology_cache.spec.ts",
+      dependencies: ["ontology-cache"],
       use: {
         ...devices["Desktop Chrome"],
         launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
@@ -38,11 +44,15 @@ export default defineConfig({
 
     {
       name: "firefox",
+      testIgnore: "**/ontology_cache.spec.ts",
+      dependencies: ["ontology-cache"],
       use: { ...devices["Desktop Firefox"] },
     },
 
     {
       name: "webkit",
+      testIgnore: "**/ontology_cache.spec.ts",
+      dependencies: ["ontology-cache"],
       use: { ...devices["Desktop Safari"] },
     },
   ],
@@ -55,6 +65,7 @@ export default defineConfig({
       ...process.env,
       PORT: testPort,
       ONTOLOGY_OPTIONS_URL: `${MOCK_GATEWAY_BASE_URL}/api-gateway/artefacts`,
+      ONTOLOGY_OPTIONS_REFRESH_INTERVAL_MS: "1000",
       STATISTICS_SERVICE_BASE_URL: MOCK_GATEWAY_BASE_URL,
       STATISTICS_SERVICE_PORTAL_KEY: "test-portal-key",
       DEBUG_MODE: "true",

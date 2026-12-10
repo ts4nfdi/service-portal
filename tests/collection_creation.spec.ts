@@ -543,7 +543,7 @@ test.describe("Collection creation", () => {
       .toMatchObject({ creator: TEST_ROR });
   });
 
-  test("reopening creation fetches fresh terminologies and ignores the former browser cache", async ({
+  test("reopening creation requests the portal list and ignores the former browser cache", async ({
     page,
   }) => {
     await page.addInitScript(() => {

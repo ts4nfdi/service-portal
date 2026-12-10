@@ -82,7 +82,7 @@ export async function getOntologyOptions(): Promise<
     const resp = await fetch(
       process.env.ONTOLOGY_OPTIONS_URL ??
         `${process.env.GATEWAY_BASE_URL?.replace(/\/$/, "")}/artefacts`,
-      { cache: "no-store" },
+      { cache: "no-store", signal: AbortSignal.timeout(60_000) },
     );
     if (!resp.ok) {
       return null;

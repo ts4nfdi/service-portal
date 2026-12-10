@@ -1,4 +1,4 @@
-import { createServer } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 import ProvidersJson from "../app/provider/provider.json";
 import { MOCK_COLLECTIONS } from "./fixtures/collections";
 import { TEST_ORCID, TEST_ROR } from "./libs";
@@ -44,8 +44,78 @@ const mockProviders = Object.entries(ProvidersJson).map(([name, provider]) => ({
 }));
 
 export function startMockGateway() {
+  let ontologyRequests = 0;
+  let lastCompletedGeneration = -1;
+  let ontologyResponse = {
+    mode:
+      process.env.PLAYWRIGHT_CACHE_STARTUP_EMPTY === "true" ? "empty" : "full",
+    description: "Alpha terminology",
+    hold: false,
+    generation: 0,
+  };
+  const pendingOntologies: (() => void)[] = [];
+
+  function ontologyState() {
+    return {
+      ...ontologyResponse,
+      requests: ontologyRequests,
+      pending: pendingOntologies.length,
+      lastCompletedGeneration,
+    };
+  }
+
+  function sendOntologies(response: ServerResponse) {
+    const snapshot = { ...ontologyResponse };
+    const send = () => {
+      response.writeHead(snapshot.mode === "failure" ? 503 : 200, {
+        "Content-Type": "application/json",
+      });
+      response.end(
+        JSON.stringify(
+          snapshot.mode === "failure"
+            ? { error: "Gateway unavailable" }
+            : snapshot.mode === "empty"
+              ? []
+              : MOCK_ONTOLOGIES.map((ontology) =>
+                  ontology.short_form === "alpha"
+                    ? { ...ontology, descriptions: [snapshot.description] }
+                    : ontology,
+                ),
+        ),
+      );
+      lastCompletedGeneration = snapshot.generation;
+    };
+    if (snapshot.hold) pendingOntologies.push(send);
+    else send();
+  }
+
   const mockGateway = createServer((request, response) => {
     const requestUrl = new URL(request.url!, MOCK_GATEWAY_BASE_URL);
+    if (requestUrl.pathname === "/__test__/ontology-cache") {
+      if (request.method === "POST") {
+        let body = "";
+        request.on("data", (chunk) => {
+          body += chunk;
+        });
+        request.on("end", () => {
+          const update = JSON.parse(body);
+          ontologyResponse = {
+            mode: update.mode ?? ontologyResponse.mode,
+            description: update.description ?? ontologyResponse.description,
+            hold: update.hold ?? false,
+            generation: ontologyResponse.generation + 1,
+          };
+          if (update.release)
+            pendingOntologies.splice(0).forEach((send) => send());
+          response.writeHead(200, { "Content-Type": "application/json" });
+          response.end(JSON.stringify(ontologyState()));
+        });
+      } else {
+        response.writeHead(200, { "Content-Type": "application/json" });
+        response.end(JSON.stringify(ontologyState()));
+      }
+      return;
+    }
     if (requestUrl.pathname === "/stats" && request.method === "POST") {
       response.writeHead(202);
       response.end();
@@ -127,8 +197,8 @@ export function startMockGateway() {
     }
 
     if (requestUrl.pathname === "/api-gateway/artefacts") {
-      response.writeHead(200, { "Content-Type": "application/json" });
-      response.end(JSON.stringify(MOCK_ONTOLOGIES));
+      ontologyRequests++;
+      sendOntologies(response);
       return;
     }
 
