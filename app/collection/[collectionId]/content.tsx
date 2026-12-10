@@ -18,6 +18,8 @@ import { collectionUiMessages } from "@/app/ui/collection/messages";
 import { localizePath } from "@/app/libs/localePath";
 import TerminologyTable from "@/app/ui/collection/terminologyTable";
 import CollectionStatistics from "@/app/ui/collection/collectionStatistics";
+import { normalizeOrcidId } from "@/app/concepts/orcid";
+import OrcidLink from "@/app/ui/user/orcidLink";
 
 export default function CollectionContentCmp(props: {
   collection: PortalCollectionJsonData;
@@ -26,15 +28,20 @@ export default function CollectionContentCmp(props: {
   const t = collectionUiMessages[locale];
   const session = useSession();
   const collection = PortalCollection.toObject(props.collection);
-  const canManage = collection.canManage(session?.data?.user?.username, session?.data?.user?.orcid);
+  const canManage = collection.canManage(
+    session?.data?.user?.username,
+    session?.data?.user?.orcid,
+  );
   const creatorIdentity = collection.creatorIdentity();
+  const creatorOrcid = normalizeOrcidId(collection.creator);
 
-  const terminologyOptions: PortalOntologyOption[] = collection.terminologies.map((terminology) => ({
-    ontologyId: terminology.label,
-    providerId: terminology.source,
-    description: "",
-    uri: terminology.uri,
-  }));
+  const terminologyOptions: PortalOntologyOption[] =
+    collection.terminologies.map((terminology) => ({
+      ontologyId: terminology.label,
+      providerId: terminology.source,
+      description: "",
+      uri: terminology.uri,
+    }));
 
   function renderTerminology(option: PortalOntologyOption) {
     const terminology = new PortalTerminology();
@@ -42,7 +49,13 @@ export default function CollectionContentCmp(props: {
     terminology.source = option.providerId;
     terminology.uri = option.uri;
     terminology.type = "DATABASE";
-    return <TerminologyInfoModal collectionId={props.collection.id} terminology={terminology} showSource={false} />;
+    return (
+      <TerminologyInfoModal
+        collectionId={props.collection.id}
+        terminology={terminology}
+        showSource={false}
+      />
+    );
   }
 
   function downloadCollectionJsonData() {
@@ -88,38 +101,47 @@ export default function CollectionContentCmp(props: {
         <div className="col-span-9 flex flex-col flex-wrap gap-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-4 break-words rounded border border-gray-300 bg-gray-100 p-3 dark:border-gray-600 dark:bg-gray-700">
-              <div
-                  key={"collection-id-and-copy"}
-                  id="collection-id"
-              >
+              <div key={"collection-id-and-copy"} id="collection-id">
                 <p className="font-bold">Collection ID:</p>
                 <p key={"collection-id"} className="inline-block  text-sm">
                   {collection.collectionID}
                 </p>
                 <CopyToClipboard
-                    textToCopy={collection.collectionID}
-                    key={"copy"}
+                  small
+                  textToCopy={collection.collectionID}
+                  key={"copy"}
                 />
               </div>
-              <div
-                key={"label-and-copy"}
-                id="collection-id"
-              >
+              <div key={"label-and-copy"} id="collection-id">
                 <p className="font-bold">uuid:</p>
                 <p key={"collection-id"} className="inline-block  text-sm">
                   {props.collection.id}
                 </p>
                 <CopyToClipboard
+                  small
                   textToCopy={props.collection.id!}
                   key={"copy"}
                 />
               </div>
               <div key={"collection-creator"}>
                 <p className="font-bold">{t.createdBy}</p>
-                <p className="text-sm">
-                  {creatorIdentity.url ? (
-                    <a href={creatorIdentity.url} target="_blank" rel="noopener noreferrer">{creatorIdentity.id}</a>
-                  ) : creatorIdentity.id}
+                <p className="flex items-center text-sm">
+                  {creatorOrcid ? (
+                    <OrcidLink id={creatorOrcid} />
+                  ) : creatorIdentity.url ? (
+                    <a
+                      href={creatorIdentity.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {creatorIdentity.id}
+                    </a>
+                  ) : (
+                    creatorIdentity.id
+                  )}
+                  {creatorOrcid && (
+                    <CopyToClipboard small textToCopy={creatorOrcid} />
+                  )}
                 </p>
               </div>
               <div key={"collection-collaborators"}>
@@ -129,9 +151,14 @@ export default function CollectionContentCmp(props: {
                     ? collection.collaborators.map((user, index) => (
                         <span key={user.username}>
                           {index > 0 && ", "}
-                          {user.username} ({user.orcid ? (
-                            <a href={`https://orcid.org/${user.orcid}`} target="_blank" rel="noopener noreferrer">{user.orcid}</a>
-                          ) : t.noOrcidId})
+                          {user.orcid ? (
+                            <>
+                              <OrcidLink id={user.orcid} />
+                              <CopyToClipboard small textToCopy={user.orcid} />
+                            </>
+                          ) : (
+                            `${user.username} (${t.noOrcidId})`
+                          )}
                         </span>
                       ))
                     : t.none}
@@ -177,7 +204,10 @@ export default function CollectionContentCmp(props: {
               />
               <a
                 className="!bg-transparent text-end p-0"
-                href={localizePath(`/collection/edit/${props.collection.id}`, locale)}
+                href={localizePath(
+                  `/collection/edit/${props.collection.id}`,
+                  locale,
+                )}
                 key={"edit-collection"}
               >
                 <EditIcon />
@@ -190,14 +220,15 @@ export default function CollectionContentCmp(props: {
         <Modal
           id={"delete-collection-conf-" + props.collection.id}
           title={t.deleteCollection + props.collection.label}
-          content={
-            <WarningAlert message={t.deleteWarning} />
-          }
+          content={<WarningAlert message={t.deleteWarning} />}
           actionBtn
           actionBtnLabel={t.confirmDelete}
           actionBtnCallback={async () => {
             let resp = await deleteCollection(props.collection.id!);
-            window.location.href = localizePath(`/collection/myCollections?deleted=${resp.status}`, locale);
+            window.location.href = localizePath(
+              `/collection/myCollections?deleted=${resp.status}`,
+              locale,
+            );
           }}
         />
       )}
