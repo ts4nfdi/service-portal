@@ -1,7 +1,7 @@
 {
   "stats": {
-    "In preparation": 5,
-    "Running": 6,
+    "In preparation": 4,
+    "Running": 7,
     "Finished": 20
   },
   "license": {
@@ -469,7 +469,7 @@
       "url": "tess_training_esupport_system_incubator_24",
       "title": "TeSS - Training eSupport System",
       "cycle": "4",
-      "status": "In preparation",
+      "status": "Running",
       "start": "Q4/2026",
       "end": "Q4/2026",
       "description": "TeSS is a platform that was developed to provide a one-stop shop for trainers and trainees to discover online information and content,  including training materials, events and interactive tutorials. For training providers, TeSS provides opportunities to promote training events and news, and to contribute to a growing catalogue of materials; for trainers, the portal offers an environment for sharing materials and event information; for trainees, it offers a convenient gateway via which to identify relevant training events and resources, and to perform specific, guided analysis tasks via customised training workflows. TeSS is used as the basis for training catalogues such as PaN-Training (photon and neutron science) and HEP Training (high energy physics).",
@@ -487,12 +487,12 @@
       "status": "Running",
       "start": "16.09.2026",
       "end": "-",
-      "description": "DAPHNE4NFDI represents the Photon and Neutron (PaN) research community in the German National Research Data Infrastructure (NFDI). The community has developed and maintains the PaNET ontology, a domain ontology that systematises experimental techniques used at e.g. photon and neutron research infrastructure. The PaN community requires a sustainable approach for managing and using terminology mappings while preserving the integrity and governance of the PaNET ontology itself.",
+      "description": "PaNET is a domain ontology that classifies experimental techniques used at photon and neutron (PaN) research infrastructures. This ontology has been developed and maintained by the PaN research community in Europe, including the DAPHNE4NFDI initiative on German national level and the OSCARS project. The PaN community requires a sustainable approach for managing and using terminology mappings for integration with other communities while preserving the integrity and governance of the PaNET ontology itself.",
       "goals": [
         "Separation of mappings from the ontology"
       ],
       "consortium": ["DAPHNE4NFDI"],
-      "logo": "DAPHNE4NFDI_logo.png",
+      "logo": "panet_incubator_paths.svg",
       "logoW": 300,
       "logoH": 300
     },
