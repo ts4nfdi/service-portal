@@ -328,6 +328,7 @@ test.describe("Collection creation", () => {
         terminologies: [],
       });
 
+    await page.waitForURL(`${BASE_URL}/collection?created=true`);
     await page.goto(`${BASE_URL}/collection/new`);
     await chooseManual(page);
     await page.getByRole("button", { name: "Next", exact: true }).click();
@@ -384,6 +385,9 @@ test.describe("Collection creation", () => {
       await expect(
         page.locator(".content-panel").getByRole("status"),
       ).toHaveCount(0);
+      await expect(
+        page.getByText("Loading terminologies...", { exact: true }),
+      ).toBeHidden();
       releaseSession();
       await expect.poll(() => terminologyRequested).toBe(true);
       await expect(manualChoice).toBeVisible();
@@ -400,11 +404,18 @@ test.describe("Collection creation", () => {
       await chooseManual(page);
       const search = page.getByPlaceholder("Search terminologies ...");
       await expect(search).toBeDisabled();
+      const loading = page.locator(".content-panel").getByRole("status");
+      await expect(loading).toBeVisible();
+      await expect(loading.locator("svg")).toHaveClass(/animate-spin/);
       await expect(
-        page.locator(".content-panel").getByRole("status"),
-      ).toHaveCount(0);
+        page.getByText("Loading terminologies...", { exact: true }),
+      ).toBeVisible();
       releaseTerminologies();
       await expect(search).toBeEnabled();
+      await expect(loading).toHaveCount(0);
+      await expect(
+        page.getByText("Loading terminologies...", { exact: true }),
+      ).toBeHidden();
       await search.fill("DDPHENO");
       await expect(
         page.getByText("DDPHENO(bioportal)", { exact: true }),
@@ -412,6 +423,51 @@ test.describe("Collection creation", () => {
     } finally {
       releaseSession();
       releaseIdentities();
+      releaseTerminologies();
+    }
+  });
+
+  test("bulk provider selection shows a loading animation until terminologies arrive", async ({
+    page,
+  }) => {
+    let releaseTerminologies!: () => void;
+    const terminologiesReady = new Promise<void>((resolve) => {
+      releaseTerminologies = resolve;
+    });
+    await page.route("**/api/ontology-options", async (route) => {
+      await terminologiesReady;
+      await route.continue();
+    });
+
+    try {
+      await openNewCollection(page);
+      await page
+        .getByRole("button", {
+          name: "I want to bulk import terminologies from source(s)",
+        })
+        .click();
+      await expect(
+        page.getByText("Select providers", { exact: true }),
+      ).toBeVisible();
+      const loading = page.locator(".content-panel").getByRole("status");
+      await expect(loading).toBeVisible();
+      await expect(loading.locator("svg")).toHaveClass(/animate-spin/);
+      await expect(
+        page.getByText("Loading terminologies...", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Next", exact: true }),
+      ).toBeDisabled();
+
+      releaseTerminologies();
+      await expect(
+        page.getByRole("checkbox", { name: /bioportal/ }),
+      ).toBeVisible();
+      await expect(loading).toHaveCount(0);
+      await expect(
+        page.getByText("Loading terminologies...", { exact: true }),
+      ).toBeHidden();
+    } finally {
       releaseTerminologies();
     }
   });

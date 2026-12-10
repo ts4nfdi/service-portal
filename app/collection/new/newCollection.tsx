@@ -323,6 +323,14 @@ export default function NewCollection({
         <p className="mb-4 text-gray-700 dark:text-gray-200">
           {t.bulkProviderSelectionHelp}
         </p>
+        {!ontologyOptionsLoaded && !ontologyOptionsFailed && (
+          <div>
+            <Loading />
+            <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">
+              {t.loadingTerminologies}
+            </p>
+          </div>
+        )}
         {ontologyOptionsFailed && (
           <OntologyLoadError onRetry={loadOntologyOptions} />
         )}
@@ -345,7 +353,6 @@ export default function NewCollection({
     if (creationMethod === "manual" && manualStep === 1) {
       return (
         <TerminologySelectionField
-          backgroundLoading
           messages={t}
           options={ontologyOptions}
           selected={selectedManualTerminologies}

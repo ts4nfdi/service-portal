@@ -23,7 +23,6 @@ type TerminologySelectionFieldProps = {
   loaded: boolean;
   failed: boolean;
   table?: boolean;
-  backgroundLoading?: boolean;
   onRetry: () => void;
   onChange: (options: PortalOntologyOption[]) => void;
 };
@@ -35,7 +34,6 @@ export function TerminologySelectionField({
   loaded,
   failed,
   table = false,
-  backgroundLoading = false,
   onRetry,
   onChange,
 }: TerminologySelectionFieldProps) {
@@ -44,7 +42,14 @@ export function TerminologySelectionField({
       <p className="mb-4 text-gray-700 dark:text-gray-200">
         {messages.terminologySelectionHelp}
       </p>
-      {!loaded && !failed && !backgroundLoading && <Loading />}
+      {!loaded && !failed && (
+        <div>
+          <Loading />
+          <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">
+            {messages.loadingTerminologies}
+          </p>
+        </div>
+      )}
       {failed && (
         <div className="text-center" role="alert">
           <p className="text-red-700 dark:text-red-400">
@@ -94,7 +99,7 @@ export function TerminologySelectionField({
           </div>
         </>
       )}
-      {(loaded || backgroundLoading) && !table && (
+      {!table && (
         <fieldset disabled={!loaded} className="min-w-0">
           <TerminologyMultiSelect
             label={messages.terminologies}
