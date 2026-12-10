@@ -22,87 +22,91 @@ function collectionBox(page: Page, text: string): Locator {
   return page.getByText(text, { exact: true }).locator("..");
 }
 
-test.describe.skip("Collection detail", () => {
-test("collection page is accessible by uuid and shows collection details", async ({
-  page,
-}) => {
-  await openCollectionPage(page);
+test.describe("Collection detail", () => {
+  test("collection page is accessible by uuid and shows collection details", async ({
+    page,
+  }) => {
+    await openCollectionPage(page);
 
-  await expect(
-    page.getByText(COLLECTION.label!, { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByLabel("Collection visibility", { exact: true }),
-  ).toHaveText("public");
-  await expect(
-    page.getByText(`Created by: ${COLLECTION.creator}`),
-  ).toBeVisible();
-  await expect(page.getByText("Collaborators: None")).toBeVisible();
-
-  const descriptionBox = page.getByText(COLLECTION.description!, {
-    exact: true,
-  });
-  await expect(descriptionBox).toBeVisible();
-  await expect(descriptionBox).toHaveClass(/bg-gray-100/);
-
-  for (const terminology of COLLECTION.terminologies!) {
     await expect(
-      page.getByRole("button", {
-        name: `Show ontology information for ${terminology.label}`,
-      }),
+      page.getByText(COLLECTION.label!, { exact: true }),
     ).toBeVisible();
-  }
-});
+    await expect(
+      page.getByLabel("Collection visibility", { exact: true }),
+    ).toHaveText("public");
+    await expect(
+      page.getByText(`Created by: ${COLLECTION.creator}`),
+    ).toBeVisible();
+    await expect(page.getByText("Collaborators: None")).toBeVisible();
 
-test("collection page shows uuid and collection-id boxes with copy actions", async ({
-  browserName,
-  context,
-  page,
-}) => {
-  test.skip(
-    browserName !== "chromium",
-    "Clipboard assertions run in Chromium.",
-  );
-  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
-    origin: BASE_URL,
+    const descriptionBox = page.getByText(COLLECTION.description!, {
+      exact: true,
+    });
+    await expect(descriptionBox).toBeVisible();
+    await expect(descriptionBox).toHaveClass(/bg-gray-100/);
+
+    for (const terminology of COLLECTION.terminologies!) {
+      await expect(
+        page.getByRole("button", {
+          name: `Show ontology information for ${terminology.label}`,
+        }),
+      ).toBeVisible();
+    }
   });
-  await openCollectionPage(page);
 
-  const uuidBox = collectionBox(page, COLLECTION.id!);
-  const collectionidBox = collectionBox(page, COLLECTIONID);
+  test("collection page shows uuid and collection-id boxes with copy actions", async ({
+    browserName,
+    context,
+    page,
+  }) => {
+    test.skip(
+      browserName !== "chromium",
+      "Clipboard assertions run in Chromium.",
+    );
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+      origin: BASE_URL,
+    });
+    await openCollectionPage(page);
 
-  await expect(collectionidBox).toContainText("Collection ID");
-  await expect(collectionidBox).toHaveClass(/bg-gray-100/);
-  await expect(uuidBox).toContainText("uuid");
-  await expect(uuidBox).toHaveClass(/bg-gray-100/);
+    const uuidBox = collectionBox(page, COLLECTION.id!);
+    const collectionidBox = collectionBox(page, COLLECTIONID);
 
-  await uuidBox.locator("button").click();
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(COLLECTION.id);
+    await expect(collectionidBox).toContainText("Collection ID");
+    await expect(collectionidBox.locator("..")).toHaveClass(/bg-gray-100/);
+    await expect(uuidBox).toContainText("uuid");
+    await expect(uuidBox.locator("..")).toHaveClass(/bg-gray-100/);
 
-  await collectionidBox.locator("button").click();
-  await expect
-    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
-    .toBe(COLLECTIONID);
-});
+    await uuidBox.locator("button").click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(COLLECTION.id);
 
-test("collection page downloads the collection as JSON", async ({ page }) => {
-  await openCollectionPage(page);
-
-  const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download collection JSON" }).click();
-
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("Climate-Metadata-Collection.json");
-  const downloadPath = await download.path();
-  expect(downloadPath).toBeTruthy();
-  const json = await readDownloadJson(downloadPath!);
-  expect(json).toMatchObject({
-    id: COLLECTION.id,
-    label: COLLECTION.label,
-    creator: COLLECTION.creator,
-    description: COLLECTION.description,
+    await collectionidBox.locator("button").click();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(COLLECTIONID);
   });
-});
+
+  test("collection page downloads the collection as JSON", async ({ page }) => {
+    await openCollectionPage(page);
+
+    const downloadPromise = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Download collection JSON" })
+      .click();
+
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe(
+      "Climate-Metadata-Collection.json",
+    );
+    const downloadPath = await download.path();
+    expect(downloadPath).toBeTruthy();
+    const json = await readDownloadJson(downloadPath!);
+    expect(json).toMatchObject({
+      id: COLLECTION.id,
+      label: COLLECTION.label,
+      creator: COLLECTION.creator,
+      description: COLLECTION.description,
+    });
+  });
 });
