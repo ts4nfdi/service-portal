@@ -1,4 +1,16 @@
 {
+  "bioportal": {
+    "title": "BioPortal",
+    "description": "BioPortal, the world's most comprehensive repository of biomedical ontologies",
+    "contactUrl": "https://bioportal.bioontology.org/feedback?pop=true",
+    "homepage": "https://bioportal.bioontology.org/",
+    "api": "https://data.bioontology.org/documentation",
+    "type": "bioportal",
+    "logo": "https://allegrograph.com/wp-content/uploads/2020/10/bioportal-logo.png",
+    "logo_background_color": "white",
+    "logoW": 200,
+    "logoH": 200
+  },
   "agroportal": {
     "title": "AgroPortal",
     "description": "Use AgroPortal to access and share ontologies. You can create ontology-based annotations for your own text , link your own project that uses ontologies to the description of those ontologies , find and create relations between terms in different ontologies, review and comment on ontologies and their components as you browse them. Sign in to AgroPortal to submit a new ontology or ontology-based project, provide comments on ontologies or add ontology mappings.",

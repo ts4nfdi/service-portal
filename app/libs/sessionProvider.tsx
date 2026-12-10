@@ -1,18 +1,19 @@
-'use client';
+"use client";
 
 import { SessionProvider, signOut, useSession } from "next-auth/react";
 import { useEffect, useRef } from "react";
-import { getCachedOntologyOptions } from "@/app/ui/collection/ontologyOptionsCache";
 
-export function SessionProviderWrapper({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    void getCachedOntologyOptions();
-  }, []);
-
-  return <SessionProvider>
-    <ReauthenticationHandler />
-    {children}
-  </SessionProvider>;
+export function SessionProviderWrapper({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <SessionProvider>
+      <ReauthenticationHandler />
+      {children}
+    </SessionProvider>
+  );
 }
 
 function ReauthenticationHandler() {
@@ -20,7 +21,11 @@ function ReauthenticationHandler() {
   const signingOut = useRef(false);
 
   useEffect(() => {
-    if (status !== "authenticated" || !data?.reauthenticate || signingOut.current) {
+    if (
+      status !== "authenticated" ||
+      !data?.reauthenticate ||
+      signingOut.current
+    ) {
       return;
     }
     signingOut.current = true;

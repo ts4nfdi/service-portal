@@ -7,7 +7,7 @@ const PROVIDERS = Object.values(ProvidersJson);
 const FILTER_TYPE = "ontoportal";
 const LOGO_RESPONSE = {
   contentType: "image/svg+xml",
-  body: '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="110"><rect width="180" height="110" fill="gray"/></svg>',
+  body: '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="360"><rect width="1080" height="360" fill="gray"/></svg>',
 };
 
 test.beforeEach(async ({ page }) => {
@@ -84,17 +84,48 @@ test("terminology providers page lists providers with links, logos and copy butt
     await expect(card.getByText("API:")).toBeVisible();
     await expect(card.getByRole("link").nth(2)).toHaveAttribute(
       "href",
-      /^https?:\/\//,
+      provider.api,
     );
     await expect(card).toContainText(provider.description);
     await expect(card.locator("button")).toHaveCount(3);
   }
 });
 
-test("terminology provider cards remain usable while logos load", async ({ page }) => {
+test("BioPortal logo is larger and remains within the card on desktop and mobile", async ({
+  page,
+}) => {
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto(`${BASE_URL}/provider`);
+    const card = page
+      .locator(".provider-card")
+      .filter({ has: page.getByText("BioPortal", { exact: true }) });
+    const logo = card.getByRole("img", { name: "BioPortal", exact: true });
+    await expect(logo).toBeVisible();
+    await expect
+      .poll(async () => (await logo.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(180);
+    const imageBox = (await logo.boundingBox())!;
+    const cardBox = (await card.boundingBox())!;
+    expect(imageBox.width).toBeLessThanOrEqual(320);
+    expect(imageBox.x).toBeGreaterThanOrEqual(cardBox.x);
+    expect(imageBox.x + imageBox.width).toBeLessThanOrEqual(
+      cardBox.x + cardBox.width,
+    );
+  }
+});
+
+test("terminology provider cards remain usable while logos load", async ({
+  page,
+}) => {
   const provider = PROVIDERS[0];
   let releaseLogo!: () => void;
-  const logoReady = new Promise<void>((resolve) => { releaseLogo = resolve; });
+  const logoReady = new Promise<void>((resolve) => {
+    releaseLogo = resolve;
+  });
   await page.route(provider.logo, async (route) => {
     await logoReady;
     await route.fulfill(LOGO_RESPONSE);
@@ -110,7 +141,9 @@ test("terminology provider cards remain usable while logos load", async ({ page 
     await expect(card).toHaveCSS("opacity", "1");
     await expect(card.getByRole("status")).toHaveText("Loading logo…");
     await expect(card.getByRole("status")).toBeVisible();
-    await expect(card.getByRole("link", { name: provider.homepage, exact: true })).toBeVisible();
+    await expect(
+      card.getByRole("link", { name: provider.homepage, exact: true }),
+    ).toBeVisible();
     await expect(card).toContainText(provider.description);
 
     releaseLogo();
@@ -121,7 +154,9 @@ test("terminology provider cards remain usable while logos load", async ({ page 
   }
 });
 
-test("terminology provider cards remain usable when logos fail", async ({ page }) => {
+test("terminology provider cards remain usable when logos fail", async ({
+  page,
+}) => {
   const provider = PROVIDERS[0];
   await page.route(provider.logo, (route) => route.abort());
   await page.goto(`${BASE_URL}/provider`);
@@ -133,7 +168,9 @@ test("terminology provider cards remain usable when logos fail", async ({ page }
   await expect(card).toBeVisible();
   await expect(card.getByRole("status")).toHaveText("Logo unavailable");
   await expect(card.getByRole("status")).toBeVisible();
-  await expect(card.getByRole("link", { name: provider.homepage, exact: true })).toBeVisible();
+  await expect(
+    card.getByRole("link", { name: provider.homepage, exact: true }),
+  ).toBeVisible();
   await expect(card).toContainText(provider.description);
   await expect(card.getByRole("img", { name: provider.title })).toBeHidden();
 });

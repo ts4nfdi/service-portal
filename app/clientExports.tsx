@@ -7,7 +7,7 @@ import { useState } from "react";
 import type { PortalSourcesJsonData } from "@/app/concepts";
 import { CardSkeleton, DefaultSkeleton } from "@/app/ui/commons/skeletons";
 import { useLocale } from "./i18n";
-import {ExternalLink} from "@/app/ui/commons/icons";
+import { ExternalLink } from "@/app/ui/commons/icons";
 
 const providerMessages = {
   en: {
@@ -40,7 +40,9 @@ export function ProviderCard({
   provider: PortalSourcesJsonData;
 }) {
   const t = providerMessages[useLocale()];
-  const [logoStatus, setLogoStatus] = useState<"loading" | "loaded" | "error">("loading");
+  const [logoStatus, setLogoStatus] = useState<"loading" | "loaded" | "error">(
+    "loading",
+  );
   const providerTitle = provider.title ? provider.title : provider.name;
 
   return (
@@ -54,9 +56,15 @@ export function ProviderCard({
         style={{ backgroundColor: provider.logo_background_color }}
       >
         {logoStatus !== "loaded" && (
-          <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gray-100 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+          <div
+            role="status"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gray-100 text-sm text-gray-700 dark:bg-gray-800 dark:text-gray-200"
+          >
             {logoStatus === "loading" && (
-              <span aria-hidden="true" className="h-6 w-6 motion-safe:animate-spin rounded-full border-2 border-gray-300 border-t-gray-700 dark:border-gray-600 dark:border-t-gray-200" />
+              <span
+                aria-hidden="true"
+                className="h-6 w-6 motion-safe:animate-spin rounded-full border-2 border-gray-300 border-t-gray-700 dark:border-gray-600 dark:border-t-gray-200"
+              />
             )}
             {logoStatus === "loading" ? t.logoLoading : t.logoUnavailable}
           </div>
@@ -66,7 +74,7 @@ export function ProviderCard({
           width={provider.logoW}
           height={provider.logoH}
           alt={providerTitle}
-          className={`provider-card-logo mx-auto ${logoStatus === "loaded" ? "visible" : "invisible"}`}
+          className={`provider-card-logo mx-auto ${provider.name === "bioportal" ? "!w-full max-w-80 dark:!w-full" : ""} ${logoStatus === "loaded" ? "visible" : "invisible"}`}
           onLoad={() => setLogoStatus("loaded")}
           onError={() => setLogoStatus("error")}
         />
@@ -124,11 +132,18 @@ export function ProviderList({
     <>
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="provider-count text-left text-sm font-semibold text-[var(--siteMainColor)] dark:text-white">
-          {filteredProviders.length} {filteredProviders.length === 1 ? t.providerSingular : t.providerPlural} {t.available}
+          {filteredProviders.length}{" "}
+          {filteredProviders.length === 1
+            ? t.providerSingular
+            : t.providerPlural}{" "}
+          {t.available}
           {selectedType === "all" ? (
             ""
           ) : (
-            <span> ({providers.length} {t.total})</span>
+            <span>
+              {" "}
+              ({providers.length} {t.total})
+            </span>
           )}
         </div>
         <label className="flex items-center gap-2 text-sm font-semibold text-[var(--siteMainColor)] dark:text-white">
@@ -160,13 +175,15 @@ export function ProviderList({
   );
 }
 
-export function ExternalLinkIcon({href}: {href: string}) {
+export function ExternalLinkIcon({ href }: { href: string }) {
   return (
-      <Link href={href} target="_blank"
-            className={`inline-flex items-center justify-center hover:opacity-70 transition-opacity`}
-      >
-        <ExternalLink width={20} height={20}/>
-      </Link>
+    <Link
+      href={href}
+      target="_blank"
+      className={`inline-flex items-center justify-center hover:opacity-70 transition-opacity`}
+    >
+      <ExternalLink width={20} height={20} />
+    </Link>
   );
 }
 

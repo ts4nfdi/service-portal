@@ -1,14 +1,24 @@
-'use client'
+"use client";
 
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getUserCollectionList, updateCollection } from "@/app/api/actions/collections";
+import {
+  getUserCollectionList,
+  updateCollection,
+} from "@/app/api/actions/collections";
 import { ActionResponse } from "@/app/api/actions/types";
 import { LeftArrowIcon } from "@/app/ui/commons/icons";
 import { Loading } from "@/app/ui/commons/snippets";
-import { isOrcidId, PortalCollection, PortalCollectionJsonData, PortalOntologyOption, PortalTerminology, PortalUser } from "@/app/concepts";
+import {
+  isOrcidId,
+  PortalCollection,
+  PortalCollectionJsonData,
+  PortalOntologyOption,
+  PortalTerminology,
+  PortalUser,
+} from "@/app/concepts";
 import { getUserList } from "@/app/api/actions/users";
-import { getCachedOntologyOptions } from "@/app/ui/collection/ontologyOptionsCache";
+import { fetchOntologyOptions } from "@/app/ui/collection/ontologyOptions";
 import { useLocale } from "@/app/i18n";
 import { collectionUiMessages } from "@/app/ui/collection/messages";
 import { localizePath } from "@/app/libs/localePath";
@@ -32,19 +42,31 @@ export default function CollectionEdit() {
   const [loadedCollectionId, setLoadedCollectionId] = useState<string>();
   const [formIsSubmitted, setFormIsSubmited] = useState(false);
   const [users, setUsers] = useState<PortalUser[]>([]);
-  const [selectedCollaborators, setSelectedCollaborators] = useState<string[]>([]);
+  const [selectedCollaborators, setSelectedCollaborators] = useState<string[]>(
+    [],
+  );
   const collaboratorsHaveOrcids = selectedCollaborators.every(isOrcidId);
-  const [ontologyOptions, setOntologyOptions] = useState<PortalOntologyOption[]>([]);
+  const [ontologyOptions, setOntologyOptions] = useState<
+    PortalOntologyOption[]
+  >([]);
   const [ontologyOptionsLoaded, setOntologyOptionsLoaded] = useState(false);
   const [ontologyOptionsFailed, setOntologyOptionsFailed] = useState(false);
-  const [selectedTerminologies, setSelectedTerminologies] = useState<PortalOntologyOption[]>([]);
-  const [terminologySelectionReady, setTerminologySelectionReady] = useState(false);
+  const [selectedTerminologies, setSelectedTerminologies] = useState<
+    PortalOntologyOption[]
+  >([]);
+  const [terminologySelectionReady, setTerminologySelectionReady] =
+    useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const ontologyRequestInFlight = useRef(false);
   const userOrcids = useRef(new Map<string, string>());
   const terminologySelectionInitialized = useRef(false);
   const collectionTerminologyOptions = useMemo(() => {
-    const optionsByKey = new Map(ontologyOptions.map((option) => [getTerminologyOptionKey(option), option]));
+    const optionsByKey = new Map(
+      ontologyOptions.map((option) => [
+        getTerminologyOptionKey(option),
+        option,
+      ]),
+    );
     return collection.terminologies.map((terminology) => {
       const option = {
         ontologyId: terminology.label,
@@ -63,7 +85,7 @@ export default function CollectionEdit() {
     ontologyRequestInFlight.current = true;
     setOntologyOptionsFailed(false);
     try {
-      const options = await getCachedOntologyOptions();
+      const options = await fetchOntologyOptions();
       if (!options) {
         setOntologyOptionsFailed(true);
         return;
@@ -89,8 +111,12 @@ export default function CollectionEdit() {
       editedCollection.description = formData.get("collection-desc") as string;
       editedCollection.label = formData.get("collection-title") as string;
       editedCollection.collaborators = selectedCollaborators.map((orcid) => {
-        const user = users.find((user) => user.orcid === orcid)
-          ?? collection.collaborators.find((user) => (user.orcid || userOrcids.current.get(user.username)) === orcid);
+        const user =
+          users.find((user) => user.orcid === orcid) ??
+          collection.collaborators.find(
+            (user) =>
+              (user.orcid || userOrcids.current.get(user.username)) === orcid,
+          );
         if (!user) throw new Error("Collaborator not found");
         return { username: user.username, orcid, role: "ADMIN" };
       });
@@ -106,7 +132,10 @@ export default function CollectionEdit() {
       setFormIsSubmited(true);
       setLoading(true);
       const response = await updateCollection(editedCollection.toJson());
-      window.location.href = localizePath(`/collection/myCollections?edited=${response.status}`, locale);
+      window.location.href = localizePath(
+        `/collection/myCollections?edited=${response.status}`,
+        locale,
+      );
     } catch {
       return;
     }
@@ -117,9 +146,15 @@ export default function CollectionEdit() {
     getUserList().then((response) => {
       if (response.status) {
         const people = response.content as PortalUser[];
-        userOrcids.current = new Map(people.filter((user) => user.orcid).map((user) => [user.username, user.orcid]));
+        userOrcids.current = new Map(
+          people
+            .filter((user) => user.orcid)
+            .map((user) => [user.username, user.orcid]),
+        );
         setUsers(people);
-        setSelectedCollaborators((selected) => selected.map((value) => userOrcids.current.get(value) ?? value));
+        setSelectedCollaborators((selected) =>
+          selected.map((value) => userOrcids.current.get(value) ?? value),
+        );
       }
     });
   }, [loadOntologyOptions]);
@@ -133,52 +168,83 @@ export default function CollectionEdit() {
     setLoadedCollectionId(undefined);
     setError("");
     setLoading(true);
-    getUserCollectionList().then((response: ActionResponse) => {
-      if (!active) {
-        return;
-      }
-      if (!response.status) {
-        setError(response.content);
-        return;
-      }
-      const targetCollection = response.content.find((item: PortalCollectionJsonData) => item.id === collectionId);
-      if (!targetCollection) {
-        setError("not allowed");
-        return;
-      }
-      const portalCollection = PortalCollection.toObject(targetCollection);
-      setCollection(portalCollection);
-      setLoadedCollectionId(collectionId);
-      setSelectedCollaborators(portalCollection.collaborators.map((user) => user.orcid || userOrcids.current.get(user.username) || user.username));
-      setIsPublic(portalCollection.isPublic);
-    }).finally(() => {
-      if (active) {
-        setLoading(false);
-      }
-    });
+    getUserCollectionList()
+      .then((response: ActionResponse) => {
+        if (!active) {
+          return;
+        }
+        if (!response.status) {
+          setError(response.content);
+          return;
+        }
+        const targetCollection = response.content.find(
+          (item: PortalCollectionJsonData) => item.id === collectionId,
+        );
+        if (!targetCollection) {
+          setError("not allowed");
+          return;
+        }
+        const portalCollection = PortalCollection.toObject(targetCollection);
+        setCollection(portalCollection);
+        setLoadedCollectionId(collectionId);
+        setSelectedCollaborators(
+          portalCollection.collaborators.map(
+            (user) =>
+              user.orcid ||
+              userOrcids.current.get(user.username) ||
+              user.username,
+          ),
+        );
+        setIsPublic(portalCollection.isPublic);
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
     return () => {
       active = false;
     };
   }, [collectionId]);
 
   useEffect(() => {
-    if (!collection.id || loadedCollectionId !== collectionId || !ontologyOptionsLoaded || terminologySelectionInitialized.current) {
+    if (
+      !collection.id ||
+      loadedCollectionId !== collectionId ||
+      !ontologyOptionsLoaded ||
+      terminologySelectionInitialized.current
+    ) {
       return;
     }
     setSelectedTerminologies(collectionTerminologyOptions);
     terminologySelectionInitialized.current = true;
     setTerminologySelectionReady(true);
-  }, [collection.id, collectionId, collectionTerminologyOptions, loadedCollectionId, ontologyOptionsLoaded]);
+  }, [
+    collection.id,
+    collectionId,
+    collectionTerminologyOptions,
+    loadedCollectionId,
+    ontologyOptionsLoaded,
+  ]);
 
   return (
     <>
       {loading && <Loading />}
       {error && !loading && <p>{error}</p>}
-      {!error && !loading &&
+      {!error && !loading && (
         <div className="md:col-span-2 content-panel">
-          <a className="btn" href={localizePath("/collection/myCollections/", locale)}><LeftArrowIcon />{t.collectionList}</a>
-          <p className="header-2">{t.edit}{collection.label}</p>
-          {!formIsSubmitted &&
+          <a
+            className="btn"
+            href={localizePath("/collection/myCollections/", locale)}
+          >
+            <LeftArrowIcon />
+            {t.collectionList}
+          </a>
+          <p className="header-2">
+            {t.edit}
+            {collection.label}
+          </p>
+          {!formIsSubmitted && (
             <form
               className="mt-10"
               onSubmit={submit}
@@ -188,24 +254,52 @@ export default function CollectionEdit() {
                 }
               }}
             >
-              <CollectionDetailsFields messages={t} title={collection.label} description={collection.description} />
-              <CollectionVisibilityField messages={t} isPublic={isPublic} onChange={setIsPublic} />
-              <CollaboratorField messages={t} users={users} selected={selectedCollaborators} onChange={setSelectedCollaborators} />
-              {!collaboratorsHaveOrcids && <p role="alert" className="text-red-700 dark:text-red-400">{t.collaboratorOrcidRequired}</p>}
-              <TerminologySelectionField table messages={t} options={ontologyOptions} selected={selectedTerminologies} loaded={ontologyOptionsLoaded} failed={ontologyOptionsFailed} onRetry={loadOntologyOptions} onChange={setSelectedTerminologies} />
+              <CollectionDetailsFields
+                messages={t}
+                title={collection.label}
+                description={collection.description}
+              />
+              <CollectionVisibilityField
+                messages={t}
+                isPublic={isPublic}
+                onChange={setIsPublic}
+              />
+              <CollaboratorField
+                messages={t}
+                users={users}
+                selected={selectedCollaborators}
+                onChange={setSelectedCollaborators}
+              />
+              {!collaboratorsHaveOrcids && (
+                <p role="alert" className="text-red-700 dark:text-red-400">
+                  {t.collaboratorOrcidRequired}
+                </p>
+              )}
+              <TerminologySelectionField
+                table
+                messages={t}
+                options={ontologyOptions}
+                selected={selectedTerminologies}
+                loaded={ontologyOptionsLoaded}
+                failed={ontologyOptionsFailed}
+                onRetry={loadOntologyOptions}
+                onChange={setSelectedTerminologies}
+              />
               <div className="text-end">
                 <button
                   type="submit"
                   className="btn disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={!terminologySelectionReady || !collaboratorsHaveOrcids}
+                  disabled={
+                    !terminologySelectionReady || !collaboratorsHaveOrcids
+                  }
                 >
                   {t.save}
                 </button>
               </div>
             </form>
-          }
+          )}
         </div>
-      }
+      )}
     </>
   );
 }
