@@ -57,7 +57,7 @@ test.describe("Collection creation", () => {
     ).toBeVisible();
     await page
       .getByRole("button", {
-        name: "I want to bulk import terminologies from source(s)",
+        name: "I want to bulk import terminologies from provider(s)",
       })
       .click();
     await expect(page.getByRole("progressbar")).toHaveAttribute(
@@ -87,7 +87,7 @@ test.describe("Collection creation", () => {
     await openNewCollection(page);
     await page
       .getByRole("button", {
-        name: "I want to bulk import terminologies from source(s)",
+        name: "I want to bulk import terminologies from provider(s)",
       })
       .click();
 
@@ -443,7 +443,7 @@ test.describe("Collection creation", () => {
       await openNewCollection(page);
       await page
         .getByRole("button", {
-          name: "I want to bulk import terminologies from source(s)",
+          name: "I want to bulk import terminologies from provider(s)",
         })
         .click();
       await expect(

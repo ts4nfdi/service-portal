@@ -60,7 +60,7 @@ export const collectionUiMessages = {
     creationIntro: "A terminology collection groups terminologies for a specific purpose or context.",
     chooseCreationMethod: "How do you want to add terminologies?",
     addTerminologiesMyself: "I want to add terminologies myself",
-    bulkImportTerminologies: "I want to bulk import terminologies from source(s)",
+    bulkImportTerminologies: "I want to bulk import terminologies from provider(s)",
     bulkProviderSelectionHelp: "Select one or more providers to import terminologies from. The count shows how many terminologies each provider offers.",
     selectProviders: "Select providers",
     providerTerminologyCount: "{count} terminologies",
