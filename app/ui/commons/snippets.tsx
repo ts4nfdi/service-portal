@@ -161,14 +161,14 @@ export function WarningAlert(props: { message: string }) {
   );
 }
 
-export function InfoAlertCmp(props: { title: string; body: string }) {
+export function InfoAlertCmp(props: { title?: string; body: string }) {
   return (
     <div
       className="bg-[rgb(197,247,168)] border-t-4 rounded-b text-teal-900 px-4 py-3 shadow-md mb-4 dark:text-black"
       role="alert"
     >
-      <div className="flex">
-        <div className="py-1">
+      <div className="flex items-center">
+        <div className="shrink-0">
           <svg
             className="fill-current h-6 w-6 mr-4"
             xmlns="http://www.w3.org/2000/svg"
@@ -178,10 +178,12 @@ export function InfoAlertCmp(props: { title: string; body: string }) {
           </svg>
         </div>
         <div>
-          <p className="font-bold dark:text-black">{props.title}</p>
+          {props.title && (
+            <p className="font-bold dark:text-black">{props.title}</p>
+          )}
           <p
             dangerouslySetInnerHTML={{ __html: props.body }}
-            className="text-sm dark:text-black"
+            className="!mb-0 !px-0 text-sm dark:text-black"
           ></p>
         </div>
       </div>
